@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Spider-Web Spatial AR Shooter</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/spider-emblem.svg" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="app-stage" aria-label="Spider-Web Spatial AR Shooter">
+    <!-- Camera Demo Mode video feed (hidden during WebXR Immersive AR) -->
+    <video id="camera-feed" autoplay playsinline muted></video>
+
+    <!-- Three.js 3D Web Projectile, Spatial Impact, Spider & AR Reticle Overlay -->
+    <canvas id="web-canvas"></canvas>
+
+    <!-- Lightweight 2D HUD overlay for hand tracking / wrist emitter glow -->
+    <canvas id="hud-canvas"></canvas>
+
+    <!-- Dedicated UI / WebXR DOM Overlay Root (sibling of WebGL canvas per WebXR spec) -->
+    <div id="ui-overlay" class="ui-overlay">
+    <!-- Screen-space targeting reticle (Camera Demo Mode only; AR Mode uses 3D surface reticle) -->
+    <div id="reticle" class="reticle hidden" aria-hidden="true">
+      <svg class="reticle-svg" viewBox="0 0 100 100">
+        <circle class="reticle-ring-bg" cx="50" cy="50" r="36" />
+        <circle id="reticle-progress" class="reticle-ring-progress" cx="50" cy="50" r="36" />
+        <circle class="reticle-core" cx="50" cy="50" r="4" />
+        <line x1="50" y1="6" x2="50" y2="18" />
+        <line x1="50" y1="82" x2="50" y2="94" />
+        <line x1="6" y1="50" x2="18" y2="50" />
+        <line x1="82" y1="50" x2="94" y2="50" />
+      </svg>
+      <span id="reticle-tag" class="reticle-tag">AIM</span>
+    </div>
+
+    <!-- Minimal Futuristic HUD (serves as WebXR DOM Overlay in Immersive AR Mode) -->
+    <header id="hud-top" class="hud-top hidden">
+      <div class="hud-cluster hud-left">
+        <div class="brand-chip">
+          <img src="./assets/spider-emblem.svg" alt="" class="brand-icon" />
+          <div class="status-stack">
+            <div class="status-row">
+              <span id="mode-badge" class="mode-tag">CAMERA DEMO</span>
+            </div>
+            <div class="status-row">
+              <span id="cam-dot" class="status-dot offline"></span>
+              <span id="cam-status-text" class="status-label">CAMERA STANDBY</span>
+            </div>
+            <div class="status-row">
+              <span id="hand-dot" class="status-dot offline"></span>
+              <span id="hand-status-text" class="status-label">TRACKER IDLE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-center">
+        <div id="shooter-status-pill" class="shooter-pill state-idle" role="status" aria-live="polite">
+          <span class="pill-pulse"></span>
+          <span id="shooter-status-text">SHOW YOUR HAND</span>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-right">
+        <div class="counter-chip" title="Placed & fired webs">
+          <span class="counter-label">WEBS</span>
+          <span id="web-counter" class="counter-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Impact & Spatial Feedback Banner -->
+    <div id="impact-toast" class="impact-toast hidden" role="status" aria-live="polite">
+      <span class="impact-toast-dot"></span>
+      <span id="impact-toast-text">TARGET SECURED</span>
+    </div>
+
+    <!-- Bottom Interactive Controls -->
+    <footer id="hud-bottom" class="hud-bottom hidden">
+      <div class="pose-hint" id="pose-hint">
+        <span class="pose-badge">THWIP POSE</span>
+        <span class="pose-desc" id="pose-desc-text">Index &amp; Pinky out · Middle &amp; Ring curled</span>
+      </div>
+
+      <nav class="control-bar" aria-label="Web Shooter Controls">
+        <button id="btn-reset" class="hud-btn" type="button" title="Clear all webs and spiders">
+          <span class="btn-dot"></span>
+          <span>Reset</span>
+        </button>
+
+        <button id="btn-switch-cam" class="hud-btn hidden" type="button" title="Switch between front and rear camera">
+          <span>CAM: REAR</span>
+        </button>
+
+        <button id="btn-target-mode" class="hud-btn" type="button" title="Select impact surface behavior">
+          <span>Target: Auto</span>
+        </button>
+
+        <button id="btn-debug-toggle" class="hud-btn hidden" type="button" aria-pressed="false" title="Toggle optional AR debug trigger">
+          <span>Debug: OFF</span>
+        </button>
+
+        <button id="btn-debug-fire" class="hud-btn danger hidden" type="button" title="Debug shot onto detected AR surface">
+          <span>Debug Shot</span>
+        </button>
+
+        <button id="btn-sound" class="hud-btn active" type="button" aria-pressed="true" title="Toggle synthesized web sound effects">
+          <span>Sound: ON</span>
+        </button>
+
+        <button id="btn-vfx" class="hud-btn active" type="button" aria-pressed="true" title="Toggle hand HUD & extra visual effects">
+          <span>VFX: ON</span>
+        </button>
+
+        <button id="btn-haptic" class="hud-btn active hidden" type="button" aria-pressed="true" title="Toggle mobile vibration feedback">
+          <span>Vibrate: ON</span>
+        </button>
+
+        <button id="btn-exit-ar" class="hud-btn danger hidden" type="button" title="Exit WebXR Immersive AR session">
+          <span>Exit AR</span>
+        </button>
+
+        <button id="btn-restart" class="hud-btn danger" type="button" title="Restart camera & tracker">
+          <span>Restart</span>
+        </button>
+      </nav>
+    </footer>
+
+    <!-- Start / Mode Selection Screen -->
+    <section id="start-screen" class="overlay-screen" aria-labelledby="start-title">
+      <div class="overlay-card">
+        <div class="emblem-wrap">
+          <img src="./assets/spider-emblem.svg" alt="Spider-Web Emblem" class="hero-emblem" />
+        </div>
+
+        <div id="ar-capability-badge" class="capability-badge checking">
+          CHECKING WEBXR AR SUPPORT...
+        </div>
+
+        <h1 id="start-title">SPIDER-WEB<br /><span>AR SHOOTER</span></h1>
+        <p class="subtitle">
+          Choose <strong>Immersive AR</strong> on ARCore Android Chrome to anchor 3D webs onto real walls and tables, or use <strong>Camera Demo</strong> on any webcam.
+        </p>
+
+        <div class="modes-grid">
+          <div class="mode-card mode-ar">
+            <span class="step-num">MODE B · SPATIAL AR</span>
+            <strong>WebXR + ARCore</strong>
+            <span>Real-world hit testing, surface-aligned reticle &amp; world-anchored 3D webs that stay fixed as you move.</span>
+          </div>
+          <div class="mode-card mode-demo">
+            <span class="step-num">MODE A · CAMERA DEMO</span>
+            <strong>Webcam Overlay</strong>
+            <span>Front/rear camera demo with MediaPipe gesture tracking &amp; screen-space overlay for desktop or fallback.</span>
+          </div>
+        </div>
+
+        <div class="cta-stack">
+          <button id="btn-enter-ar" class="primary-cta" type="button">
+            <span>ENTER AR MODE</span>
+            <span class="cta-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button id="btn-start-camera" class="secondary-cta" type="button">
+            <span>CAMERA DEMO MODE</span>
+          </button>
+        </div>
+
+        <p id="ar-support-note" class="privacy-note">
+          Immersive AR requires an ARCore-compatible Android phone running Google Chrome over HTTPS (or localhost). Desktop browsers do not provide spatial AR.
+        </p>
+      </div>
+    </section>
+
+    <!-- Loading Animation Overlay -->
+    <section id="loading-overlay" class="overlay-screen hidden" aria-live="polite">
+      <div class="loader-box">
+        <div class="web-spinner" aria-hidden="true">
+          <div class="spinner-ring r1"></div>
+          <div class="spinner-ring r2"></div>
+          <div class="spinner-ring r3"></div>
+          <img src="./assets/spider-emblem.svg" alt="" class="spinner-emblem" />
+        </div>
+        <h2 id="loading-title">INITIALIZING AR</h2>
+        <p id="loading-detail">Requesting spatial tracking session...</p>
+      </div>
+    </section>
+
+    <!-- Error / Unsupported Fallback Overlay -->
+    <section id="error-overlay" class="overlay-screen hidden" role="alert">
+      <div class="overlay-card error-card">
+        <div class="error-badge" id="error-badge">SIGNAL INTERRUPTED</div>
+        <h2 id="error-title">AR Session Unavailable</h2>
+        <p id="error-message">
+          Unable to start immersive AR on this browser.
+        </p>
+        <div class="error-actions">
+          <button id="btn-retry-camera" class="primary-cta" type="button">
+            <span>TRY AGAIN</span>
+          </button>
+          <button id="btn-fallback-demo" class="secondary-cta" type="button">
+            <span>OPEN CAMERA DEMO</span>
+          </button>
+          <button id="btn-back-home" class="ghost-cta" type="button">
+            <span>BACK</span>
+          </button>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

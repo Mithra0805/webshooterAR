@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e11d48" stop-opacity="0.35"/>
+      <stop offset="70%" stop-color="#9f1239" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#05060a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#bgGlow)" stroke="#e11d48" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- Outer web rings -->
+  <path d="M64 14 L88 24 L106 44 L110 68 L98 94 L76 110 L52 110 L30 94 L18 68 L22 44 L40 24 Z" stroke="#f8fafc" stroke-opacity="0.28" stroke-width="1.5"/>
+  <path d="M64 28 L80 35 L92 49 L95 66 L87 84 L72 95 L56 95 L41 84 L33 66 L36 49 L48 35 Z" stroke="#f8fafc" stroke-opacity="0.4" stroke-width="1.5"/>
+  <!-- Radial spokes -->
+  <path d="M64 10 L64 118 M14 64 L114 64 M26 26 L102 102 M102 26 L26 102" stroke="#f8fafc" stroke-opacity="0.22" stroke-width="1.4"/>
+  <!-- Spider silhouette -->
+  <ellipse cx="64" cy="54" rx="8" ry="10" fill="url(#crimson)"/>
+  <ellipse cx="64" cy="74" rx="11" ry="15" fill="url(#crimson)"/>
+  <!-- Legs -->
+  <path d="M56 54 L40 40 L34 26 M72 54 L88 40 L94 26" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 60 L34 54 L22 44 M73 60 L94 54 L106 44" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 68 L34 74 L24 90 M73 68 L94 74 L104 90" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M57 76 L42 94 L38 110 M71 76 L86 94 L90 110" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
